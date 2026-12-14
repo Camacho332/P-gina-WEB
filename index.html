@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hugo Camacho — Criminología &amp; Fotografía</title>
+    <style>
+        /* ==========================================================================
+           VARIABLES DE DISEÑO BITONO (NEGRO, BLANCO Y ESCALA DE GRISES)
+           ========================================================================== */
+        :root,
+        [data-theme="dark"] {
+            --bg-page: #09090b;
+            --bg-grid: rgba(255, 255, 255, 0.04);
+            --card-bg: #141414;
+            --card-surface: #1c1c1e;
+            --card-border: #262626;
+            --card-border-hover: #525252;
+            --text-primary: #ffffff;
+            --text-secondary: #a3a3a3;
+            --text-muted: #737373;
+            --btn-primary-bg: #ffffff;
+            --btn-primary-text: #09090b;
+            --btn-primary-hover: #e5e5e5;
+            --btn-secondary-bg: #1f1f22;
+            --btn-secondary-text: #f5f5f5;
+            --btn-secondary-border: #262626;
+            --btn-secondary-hover: #262626;
+            --badge-bg: #1f1f22;
+            --badge-border: #262626;
+            --glare-color: rgba(255, 255, 255, 0.07);
+            --shadow-card: 0 25px 50px -12px rgba(0, 0, 0, 0.85), 0 0 0 1px var(--card-border);
+            --toast-bg: #ffffff;
+            --toast-text: #09090b;
+            --toast-border: #e5e5e5;
+        }
+
+        [data-theme="light"] {
+            --bg-page: #f5f5f5;
+            --bg-grid: rgba(9, 9, 11, 0.045);
+            --card-bg: #ffffff;
+            --card-surface: #f5f5f5;
+            --card-border: #e5e5e5;
+            --card-border-hover: #a3a3a3;
+            --text-primary: #09090b;
+            --text-secondary: #525252;
+            --text-muted: #737373;
+            --btn-primary-bg: #09090b;
+            --btn-primary-text: #ffffff;
+            --btn-primary-hover: #262626;
+            --btn-secondary-bg: #f5f5f5;
+            --btn-secondary-text: #09090b;
+            --btn-secondary-border: #e5e5e5;
+            --btn-secondary-hover: #e5e5e5;
+            --badge-bg: #f5f5f5;
+            --badge-border: #e5e5e5;
+            --glare-color: rgba(9, 9, 11, 0.04);
+            --shadow-card: 0 25px 50px -12px rgba(9, 9, 11, 0.12), 0 0 0 1px var(--card-border);
+            --toast-bg: #09090b;
+            --toast-text: #ffffff;
+            --toast-border: #262626;
+        }
+
+        /* ==========================================================================
+           RESET Y TIPOGRAFÍA DEL SISTEMA
+           ========================================================================== */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji";
+            background-color: var(--bg-page);
+            color: var(--text-primary);
+            min-height: 100vh;
+            min-height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            overflow-x: hidden;
+            transition: background-color 0.35s ease, color 0.35s ease;
+            position: relative;
+        }
+
+        /* Patrón de retícula técnica de fondo */
+        body::before {
+            content: "";
+            position: fixed;
+            inset: 0;
+            background-image: 
+                linear-gradient(to right, var(--bg-grid) 1px, transparent 1px),
+                linear-gradient(to bottom, var(--bg-grid) 1px, transparent 1px);
+            background-size: 36px 36px;
+            mask-image: radial-gradient(circle at center, black 45%, transparent 90%);
+            -webkit-mask-image: radial-gradient(circle at center, black 45%, transparent 90%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        /* ==========================================================================
+           CONTENEDOR 3D Y TARJETA PRINCIPAL
+           ========================================================================== */
+        .stage {
+            perspective: 1200px;
+            width: 100%;
+            max-width: 440px;
+            z-index: 1;
+        }
+
+        .card {
+            position: relative;
+            width: 100%;
+            background-color: var(--card-bg);
+            border-radius: 24px;
+            padding: 2rem;
+            box-shadow: var(--shadow-card);
+            transform-style: preserve-3d;
+            transition: transform 0.15s ease-out, background-color 0.35s ease, box-shadow 0.35s ease;
+            overflow: hidden;
+        }
+
+        /* Brillo monocromático dinámico al mover el cursor */
+        .card-glare {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            background: radial-gradient(
+                circle 260px at var(--mouse-x, 50%) var(--mouse-y, 50%),
+                var(--glare-color),
+                transparent 80%
+            );
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            border-radius: inherit;
+            z-index: 2;
+        }
+
+        .card:hover .card-glare {
+            opacity: 1;
+        }
+
+        /* ==========================================================================
+           CABECERA DE LA TARJETA (IDENTIFICADOR + INTERRUPTOR DE TEMA)
+           ========================================================================== */
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.75rem;
+            position: relative;
+            z-index: 3;
+        }
+
+        .status-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.35rem 0.75rem;
+            background-color: var(--badge-bg);
+            border: 1px solid var(--badge-border);
+            border-radius: 999px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            letter-spacing: 0.04em;
+            text-transform: uppercase;
+            color: var(--text-secondary);
+            transition: background-color 0.35s ease, border-color 0.35s ease;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background-color: var(--text-primary);
+            box-shadow: 0 0 8px var(--text-primary);
+            animation: pulse 2.5s infinite ease-in-out;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.85); }
+        }
+
+        /* Interruptor bitono (Oscuro / Claro) */
+        .theme-toggle {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            padding: 0.45rem 0.8rem;
+            background-color: var(--badge-bg);
+            border: 1px solid var(--badge-border);
+            border-radius: 999px;
+            color: var(--text-primary);
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            user-select: none;
+        }
+
+        .theme-toggle:hover {
+            border-color: var(--card-border-hover);
+            transform: translateY(-1px);
+        }
+
+        .theme-toggle:active {
+            transform: scale(0.96);
+        }
+
+        /* ==========================================================================
+           IDENTIDAD PRINCIPAL (MONOGRAMA, NOMBRE Y CARRERA)
+           ========================================================================== */
+        .identity-section {
+            display: flex;
+            align-items: center;
+            gap: 1.25rem;
+            margin-bottom: 1.75rem;
+            position: relative;
+            z-index: 3;
+        }
+
+        .monogram-box {
+            width: 68px;
+            height: 68px;
+            border-radius: 18px;
+            background-color: var(--btn-primary-bg);
+            color: var(--btn-primary-text);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            font-weight: 800;
+            letter-spacing: -0.04em;
+            flex-shrink: 0;
+            position: relative;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            transition: background-color 0.35s ease, color 0.35s ease;
+        }
+
+        /* Esquinas de visor fotográfico alrededor del monograma */
+        .monogram-box::after {
+            content: "";
+            position: absolute;
+            inset: 5px;
+            border: 1px solid currentColor;
+            opacity: 0.25;
+            border-radius: 12px;
+            pointer-events: none;
+        }
+
+        .identity-text h1 {
+            font-size: 1.65rem;
+            font-weight: 750;
+            letter-spacing: -0.03em;
+            line-height: 1.15;
+            color: var(--text-primary);
+            margin-bottom: 0.35rem;
+        }
+
+        .subtitle-career {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            margin-bottom: 0.2rem;
+        }
+
+        .subtitle-photo {
+            font-size: 0.82rem;
+            color: var(--text-secondary);
+            display: flex;
+            align-items: center;
+            gap: 0.35rem;
+        }
+
+        /* ==========================================================================
+           PESTAÑAS INTERACTIVAS ("PERFIL" / "ENFOQUE")
+           ========================================================================== */
+        .tabs-wrapper {
+            position: relative;
+            z-index: 3;
+            margin-bottom: 1.75rem;
+        }
+
+        .tabs-nav {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            background-color: var(--card-surface);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 0.25rem;
+            margin-bottom: 0.9rem;
+            transition: background-color 0.35s ease, border-color 0.35s ease;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            font-family: inherit;
+            font-size: 0.82rem;
+            font-weight: 600;
+            padding: 0.55rem 0.75rem;
+            border-radius: 9px;
+            cursor: pointer;
+            transition: all 0.25s ease;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-primary);
+        }
+
+        .tab-btn.active {
+            background-color: var(--card-bg);
+            color: var(--text-primary);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18), 0 0 0 1px var(--card-border);
+        }
+
+        .tab-panel {
+            background-color: var(--card-surface);
+            border: 1px solid var(--card-border);
+            border-radius: 14px;
+            padding: 1rem 1.1rem;
+            min-height: 112px;
+            display: none;
+            animation: fadeIn 0.28s ease forwards;
+            transition: background-color 0.35s ease, border-color 0.35s ease;
+        }
+
+        .tab-panel.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(4px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .tab-panel p {
+            font-size: 0.875rem;
+            line-height: 1.55;
+            color: var(--text-secondary);
+            margin-bottom: 0.75rem;
+        }
+
+        .tags-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.4rem;
+        }
+
+        .mini-tag {
+            font-size: 0.72rem;
+            font-weight: 500;
+            color: var(--text-primary);
+            background-color: var(--card-bg);
+            border: 1px solid var(--card-border);
+            padding: 0.25rem 0.6rem;
+            border-radius: 6px;
+        }
+
+        /* ==========================================================================
+           BOTONES DE ACCIÓN (INSTAGRAM Y COPIAR ENLACE)
+           ========================================================================== */
+        .actions-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.7rem;
+            position: relative;
+            z-index: 3;
+        }
+
+        .btn {
+            width: 100%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.6rem;
+            padding: 0.88rem 1.15rem;
+            border-radius: 13px;
+            font-family: inherit;
+            font-size: 0.9rem;
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: all 0.22s ease;
+            border: 1px solid transparent;
+            user-select: none;
+        }
+
+        .btn:active {
+            transform: scale(0.985);
+        }
+
+        /* Botón principal destacado */
+        .btn-primary {
+            background-color: var(--btn-primary-bg);
+            color: var(--btn-primary-text);
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+        }
+
+        .btn-primary:hover {
+            background-color: var(--btn-primary-hover);
+            transform: translateY(-2px);
+        }
+
+        /* Fila inferior para botón secundario y copiar enlace */
+        .secondary-row {
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 0.65rem;
+        }
+
+        .btn-secondary {
+            background-color: var(--btn-secondary-bg);
+            color: var(--btn-secondary-text);
+            border-color: var(--btn-secondary-border);
+        }
+
+        .btn-secondary:hover {
+            background-color: var(--btn-secondary-hover);
+            border-color: var(--card-border-hover);
+            transform: translateY(-1px);
+        }
+
+        .btn-icon-only {
+            width: auto;
+            padding: 0.88rem 1rem;
+            background-color: var(--btn-secondary-bg);
+            color: var(--btn-secondary-text);
+            border-color: var(--btn-secondary-border);
+        }
+
+        .btn-icon-only:hover {
+            background-color: var(--btn-secondary-hover);
+            border-color: var(--card-border-hover);
+            transform: translateY(-1px);
+        }
+
+        /* ==========================================================================
+           PIE DE TARJETA
+           ========================================================================== */
+        .card-footer {
+            margin-top: 1.5rem;
+            padding-top: 1.1rem;
+            border-top: 1px solid var(--card-border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            position: relative;
+            z-index: 3;
+        }
+
+        /* ==========================================================================
+           NOTIFICACIÓN TOAST INTEGRADA
+           ========================================================================== */
+        .toast-container {
+            position: fixed;
+            bottom: 1.75rem;
+            left: 50%;
+            transform: translateX(-50%) translateY(120%);
+            z-index: 100;
+            pointer-events: none;
+            transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.3s ease;
+            opacity: 0;
+            width: max-content;
+            max-width: calc(100vw - 2rem);
+        }
+
+        .toast-container.show {
+            transform: translateX(-50%) translateY(0);
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .toast-box {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background-color: var(--toast-bg);
+            color: var(--toast-text);
+            border: 1px solid var(--toast-border);
+            padding: 0.85rem 1.25rem;
+            border-radius: 14px;
+            box-shadow: 0 20px 35px -10px rgba(0, 0, 0, 0.45);
+            font-size: 0.9rem;
+            font-weight: 600;
+            letter-spacing: -0.01em;
+        }
+
+        .toast-icon {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        /* ==========================================================================
+           ADAPTACIÓN MÓVIL
+           ========================================================================== */
+        @media (max-width: 480px) {
+            body {
+                padding: 1rem;
+            }
+            .card {
+                padding: 1.5rem;
+                border-radius: 20px;
+            }
+            .identity-section {
+                gap: 1rem;
+            }
+            .monogram-box {
+                width: 58px;
+                height: 58px;
+                font-size: 1.3rem;
+            }
+            .identity-text h1 {
+                font-size: 1.45rem;
+            }
+            .secondary-row {
+                grid-template-columns: 1fr;
+            }
+            .btn-icon-only {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <main class="stage">
+        <article class="card" id="businessCard">
+            <!-- Capa de reflejo monocromático dinámico -->
+            <div class="card-glare" aria-hidden="true"></div>
+
+            <!-- Cabecera: Estado e interruptor Bitono -->
+            <header class="card-header">
+                <span class="status-tag">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    ID · 01
+                </span>
+
+                <button type="button" class="theme-toggle" id="themeToggle" aria-label="Cambiar contraste bitono">
+                    <!-- Icono Luna/Sol dinámico vía JS -->
+                    <svg id="themeIcon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="5"></circle>
+                        <line x1="12" y1="1" x2="12" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="23"></line>
+                        <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                        <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                        <line x1="1" y1="12" x2="3" y2="12"></line>
+                        <line x1="21" y1="12" x2="23" y2="12"></line>
+                        <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                        <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+                    </svg>
+                    <span id="themeLabel">Modo Claro</span>
+                </button>
+            </header>
+
+            <!-- Identidad Principal -->
+            <section class="identity-section">
+                <div class="monogram-box" aria-hidden="true">HC</div>
+                <div class="identity-text">
+                    <h1>Hugo Camacho</h1>
+                    <p class="subtitle-career">
+                        <!-- Icono Escudo/Análisis -->
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                        </svg>
+                        Criminología
+                    </p>
+                    <p class="subtitle-photo">
+                        <!-- Icono Cámara minimalista -->
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                        </svg>
+                        Fotografía &amp; Archivo Visual · @shootbycama
+                    </p>
+                </div>
+            </section>
+
+            <!-- Pestañas interactivas -->
+            <section class="tabs-wrapper" aria-label="Información de perfil">
+                <div class="tabs-nav" role="tablist">
+                    <button type="button" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-perfil" id="tab-perfil">
+                        Perfil
+                    </button>
+                    <button type="button" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-enfoque" id="tab-enfoque">
+                        Enfoque
+                    </button>
+                </div>
+
+                <div class="tab-panel active" role="tabpanel" id="panel-perfil" aria-labelledby="tab-perfil">
+                    <p>
+                        Estudiante y apasionado de la <strong>Criminología</strong>, centrado en el análisis del comportamiento humano, la investigación y la comprensión objetiva del entorno social.
+                    </p>
+                    <div class="tags-row">
+                        <span class="mini-tag">Análisis Conductual</span>
+                        <span class="mini-tag">Investigación</span>
+                        <span class="mini-tag">Prevención</span>
+                    </div>
+                </div>
+
+                <div class="tab-panel" role="tabpanel" id="panel-enfoque" aria-labelledby="tab-enfoque">
+                    <p>
+                        Detrás del objetivo en <strong>@shootbycama</strong>: capturando luz, contraste, arquitectura urbana y narrativa visual con una mirada analítica y minimalista.
+                    </p>
+                    <div class="tags-row">
+                        <span class="mini-tag">Fotografía Urbana</span>
+                        <span class="mini-tag">Monocromo</span>
+                        <span class="mini-tag">Narrativa Visual</span>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Botones de acción -->
+            <section class="actions-group">
+                <!-- Botón principal Instagram -->
+                <a href="https://www.instagram.com/shootbycama/" 
+                   target="_blank" 
+                   rel="noopener noreferrer" 
+                   class="btn btn-primary ig-trigger">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                        <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                    </svg>
+                    <span>Instagram · @shootbycama</span>
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <line x1="7" y1="17" x2="17" y2="7"></line>
+                        <polyline points="7 7 17 7 17 17"></polyline>
+                    </svg>
+                </a>
+
+                <div class="secondary-row">
+                    <!-- Botón secundario Cuenta de fotos -->
+                    <a href="https://www.instagram.com/shootbycama/" 
+                       target="_blank" 
+                       rel="noopener noreferrer" 
+                       class="btn btn-secondary ig-trigger">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <circle cx="12" cy="12" r="3"></circle>
+                            <path d="M3 9a2 2 0 0 1 2-2h.93a2 2 0 0 0 1.664-.89l.812-1.22A2 2 0 0 1 10.07 4h3.86a2 2 0 0 1 1.664.89l.812 1.22A2 2 0 0 0 18.07 7H19a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9z"></path>
+                        </svg>
+                        <span>Cuenta de fotos</span>
+                    </a>
+
+                    <!-- Botón extra para copiar enlace -->
+                    <button type="button" class="btn btn-icon-only" id="copyLinkBtn" title="Copiar enlace de Instagram" aria-label="Copiar enlace de Instagram">
+                        <svg id="copyIcon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                    </button>
+                </div>
+            </section>
+
+            <!-- Pie de tarjeta -->
+            <footer class="card-footer">
+                <span>HUGO CAMACHO</span>
+                <span>DIGITAL CARD · B&amp;W EDITION</span>
+            </footer>
+        </article>
+    </main>
+
+    <!-- Notificación Toast Flotante -->
+    <div class="toast-container" id="toastContainer" role="status" aria-live="polite">
+        <div class="toast-box">
+            <span class="toast-icon" id="toastIcon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+            </span>
+            <span id="toastMessage">Bienvenido a mi cuenta de fotos</span>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            /* ======================================================================
+               1. EFECTO DE INCLINACIÓN 3D SUAVE Y BRILLO MONOCROMÁTICO
+               ====================================================================== */
+            const card = document.getElementById('businessCard');
+            const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
+
+            if (!isTouchDevice && card) {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left;
+                    const y = e.clientY - rect.top;
+
+                    // Actualizar coordenadas para el brillo radial
+                    card.style.setProperty('--mouse-x', `${x}px`);
+                    card.style.setProperty('--mouse-y', `${y}px`);
+
+                    // Calcular rotación suave (máximo ±5.5 grados)
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    const rotateX = ((y - centerY) / centerY) * -5.5;
+                    const rotateY = ((x - centerX) / centerX) * 5.5;
+
+                    card.style.transform = `rotateX(${rotateX.toFixed(2)}deg) rotateY(${rotateY.toFixed(2)}deg)`;
+                });
+
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = 'rotateX(0deg) rotateY(0deg)';
+                });
+            }
+
+            /* ======================================================================
+               2. SELECTOR BITONO (MODO OSCURO / MODO CLARO)
+               ====================================================================== */
+            const htmlEl = document.documentElement;
+            const themeToggle = document.getElementById('themeToggle');
+            const themeLabel = document.getElementById('themeLabel');
+            const themeIcon = document.getElementById('themeIcon');
+
+            const sunSVG = `
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            `;
+
+            const moonSVG = `
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            `;
+
+            themeToggle.addEventListener('click', () => {
+                const currentTheme = htmlEl.getAttribute('data-theme');
+                const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
+                htmlEl.setAttribute('data-theme', nextTheme);
+
+                if (nextTheme === 'light') {
+                    themeLabel.textContent = 'Modo Oscuro';
+                    themeIcon.innerHTML = moonSVG;
+                } else {
+                    themeLabel.textContent = 'Modo Claro';
+                    themeIcon.innerHTML = sunSVG;
+                }
+            });
+
+            /* ======================================================================
+               3. SISTEMA DE PESTAÑAS ("PERFIL" / "ENFOQUE")
+               ====================================================================== */
+            const tabButtons = document.querySelectorAll('.tab-btn');
+            const tabPanels = document.querySelectorAll('.tab-panel');
+
+            tabButtons.forEach((btn) => {
+                btn.addEventListener('click', () => {
+                    const targetId = btn.getAttribute('aria-controls');
+
+                    tabButtons.forEach((b) => {
+                        b.classList.remove('active');
+                        b.setAttribute('aria-selected', 'false');
+                    });
+
+                    tabPanels.forEach((panel) => {
+                        panel.classList.remove('active');
+                    });
+
+                    btn.classList.add('active');
+                    btn.setAttribute('aria-selected', 'true');
+                    document.getElementById(targetId).classList.add('active');
+                });
+            });
+
+            /* ======================================================================
+               4. GESTIÓN DE NOTIFICACIONES TOAST
+               ====================================================================== */
+            const toastContainer = document.getElementById('toastContainer');
+            const toastMessage = document.getElementById('toastMessage');
+            const toastIcon = document.getElementById('toastIcon');
+            let toastTimeout = null;
+
+            const cameraToastSVG = `
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                    <circle cx="12" cy="13" r="4"></circle>
+                </svg>
+            `;
+
+            const checkToastSVG = `
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="20 6 9 17 4 12"></polyline>
+                </svg>
+            `;
+
+            function showToast(text, type = 'camera') {
+                if (toastTimeout) {
+                    clearTimeout(toastTimeout);
+                }
+
+                toastMessage.textContent = text;
+                toastIcon.innerHTML = type === 'check' ? checkToastSVG : cameraToastSVG;
+                toastContainer.classList.add('show');
+
+                toastTimeout = setTimeout(() => {
+                    toastContainer.classList.remove('show');
+                }, 4000);
+            }
+
+            /* ======================================================================
+               5. BOTONES DE INSTAGRAM ("Bienvenido a mi cuenta de fotos")
+               ====================================================================== */
+            const igTriggers = document.querySelectorAll('.ig-trigger');
+
+            igTriggers.forEach((trigger) => {
+                trigger.addEventListener('click', () => {
+                    // Muestra el mensaje exacto requerido mientras el enlace se abre en nueva pestaña
+                    showToast('Bienvenido a mi cuenta de fotos', 'camera');
+                });
+            });
+
+            /* ======================================================================
+               6. COPIAR ENLACE DEL PERFIL AL PORTAPAPELES
+               ====================================================================== */
+            const copyLinkBtn = document.getElementById('copyLinkBtn');
+            const copyIcon = document.getElementById('copyIcon');
+            const profileUrl = 'https://www.instagram.com/shootbycama/';
+
+            const defaultCopySVG = `
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            `;
+
+            const copiedCheckSVG = `
+                <polyline points="20 6 9 17 4 12"></polyline>
+            `;
+
+            copyLinkBtn.addEventListener('click', () => {
+                // Método compatible con entornos iframe y navegadores modernos
+                const tempInput = document.createElement('input');
+                tempInput.value = profileUrl;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                tempInput.setSelectionRange(0, 99999);
+
+                try {
+                    document.execCommand('copy');
+                    copyIcon.innerHTML = copiedCheckSVG;
+                    showToast('Enlace copiado al portapapeles', 'check');
+
+                    setTimeout(() => {
+                        copyIcon.innerHTML = defaultCopySVG;
+                    }, 2200);
+                } catch (err) {
+                    showToast('No se pudo copiar el enlace', 'check');
+                }
+
+                document.body.removeChild(tempInput);
+            });
+        })();
+    </script>
+</body>
+</html>
